@@ -1,0 +1,71 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111210">
+  <meta name="description" content="フランス、ドイツ、ベルギー。人との出会いと、忘れられない旅の時間を楽しむ写真アルバム。">
+  <title>EUROPE JOURNEY 2026</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <script defer src="./js/site-config.js"></script><script defer src="./js/i18n.js"></script><script defer src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#journey">アルバムへ進む</a>
+  <header class="site-header">
+    <a class="wordmark" href="#" aria-label="アルバムのトップへ">EUROPE<span>JOURNEY / 2026</span></a>
+    <nav aria-label="メインナビゲーション">
+      <a href="#highlights">ハイライト</a>
+      <a href="#journey">日付から見る</a>
+    </nav>
+    <div class="language-menu" aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="fr">Français</button><button type="button" data-lang="de">Deutsch</button><button type="button" data-lang="ja">日本語</button></div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-media"><img id="hero-image" alt="旅の思い出の一枚" fetchpriority="high"><div class="hero-shade"></div></div>
+      <div class="hero-content">
+        <p class="eyebrow">FRANCE · GERMANY · BELGIUM</p>
+        <h1 id="hero-title">EUROPE<br><span>JOURNEY</span><em>2026</em></h1>
+        <p class="hero-copy">出会いを、もう一度。<br>笑顔と乾杯でつなぐ、ヨーロッパの記憶。</p>
+        <a class="primary-link" href="#journey">旅のアルバムを見る</a>
+      </div>
+      <div class="hero-bottom"><span>AUG 27 — SEP 10, 2026</span><span>15 DAYS · 3 COUNTRIES</span></div>
+    </section>
+
+    <section class="intro section-shell" aria-label="アルバムについて">
+      <p class="eyebrow">THE MOMENTS WE SHARE</p>
+      <div class="intro-row"><h2>景色の向こうに、<br>一緒に過ごした人がいる。</h2><div><p>テーブルを囲んだひととき。街角で交わした笑顔。<br>写真で、旅の日々をゆっくりたどります。</p><p class="album-totals" id="album-totals" aria-live="polite">アルバムを読み込んでいます…</p></div></div>
+    </section>
+
+    <section id="highlights" class="highlights section-shell" aria-labelledby="highlights-title">
+      <div class="section-heading"><div><p class="eyebrow">FAVORITE MEMORIES</p><h2 id="highlights-title">旅のハイライト</h2></div><span class="quiet-label">心に残る、いくつかの場面。</span></div>
+      <div class="highlight-grid" id="highlight-grid"></div>
+    </section>
+
+    <section id="journey" class="journey section-shell" aria-labelledby="journey-title">
+      <div class="section-heading"><div><p class="eyebrow">FOLLOW THE JOURNEY</p><h2 id="journey-title">日々の記憶</h2></div><button class="text-button" id="back-timeline" hidden>日付一覧に戻る</button></div>
+      <div class="filters" aria-label="表示の絞り込み">
+        <div class="filter-topline"><div class="date-navigation"><p class="date-filter-label" id="date-filter-label">撮影日から選ぶ</p><div class="date-buttons" id="date-buttons" role="group" aria-labelledby="date-filter-label"></div></div><label class="hold-label" hidden><input id="include-holds" type="checkbox">保留の写真も見る</label></div>
+        <div class="category-filters" id="category-filters" role="group" aria-label="カテゴリ"></div>
+      </div>
+      <p class="result-count" id="result-count" aria-live="polite"></p>
+      <div class="date-timeline" id="date-timeline"></div>
+      <div class="day-gallery" id="day-gallery" hidden></div>
+      <div class="empty-state" id="empty-state" hidden><p>この条件に合う写真はありません。</p><button class="text-button" id="reset-filters">すべて表示する</button></div>
+      <p class="load-error" id="load-error" hidden role="alert">アルバムを読み込めませんでした。ローカルサーバーからこのページを開いて、もう一度お試しください。</p>
+    </section>
+  </main>
+
+  <footer class="site-footer section-shell"><div class="footer-mark">EUROPE JOURNEY <em>2026</em></div><p>FRANCE / GERMANY / BELGIUM</p><a href="#">トップへ戻る</a></footer>
+
+  <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-title">
+    <div class="viewer-language"><div class="language-menu" aria-label="Language"><button type="button" data-lang="en">English</button><button type="button" data-lang="fr">Français</button><button type="button" data-lang="de">Deutsch</button><button type="button" data-lang="ja">日本語</button></div></div><div class="lightbox-top"><div><h2 id="lightbox-title">旅の一枚</h2><p id="lightbox-meta"></p></div><button id="close-lightbox" class="close-button" aria-label="拡大表示を閉じる">閉じる <span aria-hidden="true">×</span></button></div>
+    <div id="lightbox-media" class="lightbox-media"></div>
+    <div class="lightbox-bottom"><button id="prev-media" class="viewer-button">前の写真</button><span id="lightbox-position" aria-live="polite"></span><button id="next-media" class="viewer-button">次の写真</button></div>
+    <details class="media-details"><summary>写真の情報</summary><p id="lightbox-file"></p><p id="lightbox-note"></p></details>
+  </dialog>
+</body>
+</html>
+
+
