@@ -87,7 +87,7 @@
     button.append(thumbnail(item)); button.append(element('span', 'media-badge', labels[normalCategory(item)]));
     if (item.type === 'video') { const mark = element('span', 'video-mark'); mark.append(element('span', '', '▶')); button.append(mark); }
     if (item.status === 'hold') button.append(element('span', 'hold-badge', t('保留')));
-    button.addEventListener('click', () => openViewer(item.id, set)); return button;
+    button.addEventListener('click', () => openViewer(item.id)); return button;
   }
   function renderGallery(set) {
     const container = $('#day-gallery'); container.replaceChildren();
@@ -122,40 +122,57 @@
       const button = element('button', 'highlight-card'); button.type = 'button'; button.dataset.id = item.id;
       button.setAttribute('aria-label', t('{date}のハイライト写真を拡大',{date:longDate(item.date)})); button.append(thumbnail(item, index === 0));
       const caption = element('span', 'highlight-caption'); caption.append(element('strong', '', shortDate(item.date)), element('span', '', labels[normalCategory(item)]));
-      button.append(caption); button.addEventListener('click', () => openViewer(item.id, highlights)); container.append(button);
+      button.append(caption); button.addEventListener('click', () => openViewer(item.id)); container.append(button);
     });
     const hero = items.find(item => String(item.id) === String('P0627') && isPhoto(item)) || highlights[0];
     if (hero) { const image = $('#hero-image'); image.src = safePath(hero.src); image.alt = t('表紙：海を望む石畳のテラスを歩く人物'); image.onerror = () => { image.style.opacity = '0'; }; }
   }
-  function openViewer(id, set = filteredItems()) {
-    viewerItems = set.filter(isPublished); viewerIndex = viewerItems.findIndex(item => String(item.id) === String(id));
-    if (viewerIndex < 0) return;
+  function openViewer(id) {
+    // Keep the gallery's ordering within each day, but ignore its active filters.
+    const sequence = items.filter(item => isPhoto(item) && item.status === 'selected' && isPublished(item))
+      .sort((a, b) => a.date.localeCompare(b.date) || byPreference(a, b));
+    const index = sequence.findIndex(item => String(item.id) === String(id));
+    if (index < 0) return;
+    viewerItems = sequence; viewerIndex = index;
     priorFocus = document.activeElement; showViewerItem();
-    if (!$('#lightbox').open) $('#lightbox').showModal(); document.body.style.overflow = 'hidden'; $('#close-lightbox').focus();
+    if (!$('#lightbox').open) $('#lightbox').showModal(); document.body.style.overflow = 'hidden'; document.documentElement.classList.add('viewer-open'); $('#close-lightbox').focus();
   }
   function showViewerItem() {
     const item = viewerItems[viewerIndex]; if (!isPublished(item)) return;
+    if (chosenDate !== item.date) setDate(item.date, false);
     const media = $('#lightbox-media'); const playing = media.querySelector('video'); if (playing) playing.pause(); media.replaceChildren();
     const node = item.type === 'video' && features.videos ? window.AlbumVideo.create(item) : element('img'); node.src = safePath(item.src);
     if (item.type !== 'video') { node.alt = `${longDate(item.date)} ${labels[normalCategory(item)]}`; node.decoding = 'async'; }
-    node.addEventListener('error', () => { media.replaceChildren(element('div', 'media-error', item.type === 'video' ? t('このブラウザーで動画を再生できません。ファイル形式や読み込み状態をご確認ください。') : t('写真を読み込めませんでした。'))); }, { once: true });
+    node.addEventListener('error', () => { if (node.parentElement !== media) return; media.replaceChildren(element('div', 'media-error', item.type === 'video' ? t('このブラウザーで動画を再生できません。ファイル形式や読み込み状態をご確認ください。') : t('写真を読み込めませんでした。'))); }, { once: true });
     media.append(node); $('#lightbox-title').textContent = longDate(item.date);
     $('#lightbox-meta').textContent = `${labels[normalCategory(item)]}${item.status === 'hold' ? t(' · 選別保留') : ''}`;
     $('#lightbox-position').textContent = `${viewerIndex + 1} / ${viewerItems.length}`;
-    $('#prev-media').disabled = viewerIndex === 0; $('#next-media').disabled = viewerIndex >= viewerItems.length - 1;
+    $('#prev-media').disabled = viewerItems.length < 2; $('#next-media').disabled = viewerItems.length < 2;
     $('#lightbox-file').textContent = item.originalName || item.id;
     $('#lightbox-note').textContent=t('撮影日時')+': '+(item.localDateTime||item.date||t('日付不明'))+' / '+t('日時情報源')+': '+t(item.dateSource?.startsWith('EXIF')?'EXIF撮影日時':item.type==='video'?'動画作成日時':item.dateSource?.includes('filename')?'ファイル名から推定':'記録された日時')+(item.similarGroup?t(' / 類似写真の候補あり'):'');
     $('.media-details').open = false; state.viewerId = item.id;
+    state.viewerIndex = viewerIndex; state.viewerTotal = viewerItems.length; state.viewerDate = item.date;
   }
-  function moveViewer(delta) { const next = viewerIndex + delta; if (next >= 0 && next < viewerItems.length) { viewerIndex = next; showViewerItem(); } }
+  function moveViewer(delta) {
+    if (!$('#lightbox').open || !viewerItems.length) return;
+    viewerIndex = ((viewerIndex + delta) % viewerItems.length + viewerItems.length) % viewerItems.length;
+    showViewerItem();
+  }
   function closeViewer() { $('#lightbox').close(); }
   $('#close-lightbox').addEventListener('click', closeViewer);
-  $('#lightbox').addEventListener('close', () => { $('#lightbox-media').querySelector('video')?.pause(); $('#lightbox-media').replaceChildren(); document.body.style.overflow = ''; state.viewerId = null; priorFocus?.focus(); });
+  $('#lightbox').addEventListener('close', () => {
+    if ($('#lightbox').open) return; // Ignore a queued close event after a rapid reopen.
+    const focus = $('#day-gallery [data-id="' + state.viewerId + '"]') ||
+      (priorFocus?.isConnected ? priorFocus : $('#date-buttons [aria-current="date"]'));
+    $('#lightbox-media').querySelector('video')?.pause(); $('#lightbox-media').replaceChildren();
+    document.body.style.overflow = ''; document.documentElement.classList.remove('viewer-open'); state.viewerId = null; focus?.focus({ preventScroll: true });
+  });
   $('#lightbox').addEventListener('click', event => { if (event.target === $('#lightbox')) closeViewer(); });
   $('#prev-media').addEventListener('click', () => moveViewer(-1)); $('#next-media').addEventListener('click', () => moveViewer(1));
   document.addEventListener('keydown', event => { if (!$('#lightbox').open || event.target.tagName === 'VIDEO') return; if (event.key === 'ArrowLeft') { event.preventDefault(); moveViewer(-1); } if (event.key === 'ArrowRight') { event.preventDefault(); moveViewer(1); } });
   $('#lightbox-media').addEventListener('touchstart', event => { touchX = event.touches.length === 1 && event.target.tagName !== 'VIDEO' ? event.touches[0].clientX : null; }, { passive: true });
   $('#lightbox-media').addEventListener('touchend', event => { if (touchX !== null) { const distance = event.changedTouches[0].clientX - touchX; if (Math.abs(distance) > 65) moveViewer(distance > 0 ? -1 : 1); } touchX = null; }, { passive: true });
+  $('#lightbox-media').addEventListener('touchcancel', () => { touchX = null; }, { passive: true });
   $('#date-buttons').addEventListener('click', event => {
     const button = event.target.closest('button[data-date]');
     if (button) setDate(button.dataset.date, false);
@@ -185,7 +202,7 @@
     const top=node?scrollY+node.getBoundingClientRect().top-offset:y;
     const behavior=document.documentElement.style.scrollBehavior;document.documentElement.style.scrollBehavior='auto';scrollTo(x,top);document.documentElement.style.scrollBehavior=behavior;
   });
-  window.albumQA = { setDate: date => setDate(date, false), setCategory: value => { category = categories.includes(value) ? value : 'all'; render(); }, includeHolds: value => { includeHolds = features.holds && Boolean(value); render(); }, open: id => openViewer(id, items), close: closeViewer, next: () => moveViewer(1), previous: () => moveViewer(-1), getItems: () => items, getState: () => ({ ...state }) };
+  window.albumQA = { setDate: date => setDate(date, false), setCategory: value => { category = categories.includes(value) ? value : 'all'; render(); }, includeHolds: value => { includeHolds = features.holds && Boolean(value); render(); }, open: id => openViewer(id), close: closeViewer, next: () => moveViewer(1), previous: () => moveViewer(-1), getItems: () => items, getState: () => ({ ...state }) };
   fetch('./data/album.json').then(response => { if (!response.ok) throw new Error(`Album HTTP ${response.status}`); return response.json(); }).then(data => {
     album = data; items = Array.isArray(data.items) ? data.items.filter(isPublished) : [];
     items.sort((a, b) => String(a.localDateTime || a.date || '').localeCompare(String(b.localDateTime || b.date || '')) || String(a.originalName || '').localeCompare(String(b.originalName || '')));
